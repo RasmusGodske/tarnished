@@ -8,7 +8,25 @@ license = { text = "MIT" }
 authors = [
     { name = "Rasmus Godske" }
 ]
-keywords = ["cli", "development", "checksum", "file-state"]
+maintainers = [
+    { name = "Rasmus Godske" }
+]
+keywords = ["cli", "development", "checksum", "file-state", "checkpoint", "verification"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Quality Assurance",
+    "Topic :: Software Development :: Testing",
+    "Topic :: Utilities",
+    "Typing :: Typed",
+]
 dependencies = []
 
 [project.optional-dependencies]
@@ -21,12 +39,25 @@ dev = [
 [project.scripts]
 tarnish = "tarnish.cli:main"
 
+[project.urls]
+Homepage = "https://github.com/RasmusGodske/tarnish"
+Documentation = "https://github.com/RasmusGodske/tarnish#readme"
+Repository = "https://github.com/RasmusGodske/tarnish"
+Issues = "https://github.com/RasmusGodske/tarnish/issues"
+Changelog = "https://github.com/RasmusGodske/tarnish/releases"
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/tarnish"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src",
+    "/README.md",
+]
 
 [tool.mypy]
 python_version = "3.11"
