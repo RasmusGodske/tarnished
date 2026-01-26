@@ -1,13 +1,10 @@
 """Integration tests for tarnish CLI commands."""
 
 import json
-import os
 import subprocess
 import sys
 import time
 from pathlib import Path
-
-import pytest
 
 
 def run_tarnish(*args: str, cwd: Path | None = None) -> subprocess.CompletedProcess[str]:

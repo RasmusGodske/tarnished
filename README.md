@@ -2,16 +2,6 @@
 
 File state checkpoint tool - has your code tarnished?
 
-## Overview
-
-**tarnish** is a simple CLI tool that tracks file state via checksums. It helps you know when code has changed and needs re-checking (linting, testing, etc.).
-
-### Core Concepts
-
-- **Profile:** A named set of glob patterns (e.g., `lint:php` tracks `app/**/*.php`)
-- **Checkpoint:** A saved checksum representing file state at a specific moment
-- **Tarnished:** A profile is "tarnished" if files have changed since the last checkpoint
-
 ## Installation
 
 ### Using uv (recommended)
@@ -71,7 +61,18 @@ tarnish status
 
 ## How It Works
 
+**tarnish** is a simple CLI tool that tracks file state via checksums. It helps you know when code has changed and needs re-checking (linting, testing, etc.).
+
+### Core Concepts
+
+- **Profile:** A named set of glob patterns (e.g., `lint:php` tracks `app/**/*.php`)
+- **Checkpoint:** A saved checksum representing file state at a specific moment
+- **Tarnished:** A profile is "tarnished" if files have changed since the last checkpoint
+
+### Implementation
+
 tarnish uses file metadata (path + size + mtime) to compute checksums. This is:
+
 - **Git-independent** - works regardless of commit history
 - **Fast** - no file content hashing required
 - **Simple** - single JSON files for config and state
@@ -97,6 +98,31 @@ if ! tarnish check tests; then
     echo "Tests are tarnished - please run tests first"
     exit 1
 fi
+```
+
+### Pre-commit Hook
+
+```bash
+#!/bin/bash
+# .git/hooks/pre-commit
+
+# Check if any profiles are tarnished
+status=$(tarnish status)
+if echo "$status" | grep -q '"status": "tarnished"'; then
+    echo "Some profiles are tarnished. Please run the relevant checks."
+    tarnish status
+    exit 1
+fi
+```
+
+### CI Pipeline Example
+
+```yaml
+# In your CI workflow
+- name: Check code state
+  run: |
+    tarnish check lint:php || echo "PHP files changed - running linter"
+    tarnish check tests || echo "Test files changed - running tests"
 ```
 
 ## License
