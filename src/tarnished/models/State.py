@@ -1,4 +1,4 @@
-"""State dataclass for tarnish checkpoints."""
+"""State dataclass for tarnished checkpoints."""
 
 from __future__ import annotations
 

@@ -4,7 +4,7 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 
-from tarnish.models import Checkpoint, State
+from tarnished.models import Checkpoint, State
 
 
 class TestCheckpoint:

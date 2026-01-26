@@ -1,5 +1,5 @@
 [project]
-name = "tarnish"
+name = "tarnished"
 version = "0.2.0"
 description = "File state checkpoint tool - has your code tarnished?"
 readme = "README.md"
@@ -37,21 +37,21 @@ dev = [
 ]
 
 [project.scripts]
-tarnish = "tarnish.cli:main"
+tarnished = "tarnished.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/RasmusGodske/tarnish"
-Documentation = "https://github.com/RasmusGodske/tarnish#readme"
-Repository = "https://github.com/RasmusGodske/tarnish"
-Issues = "https://github.com/RasmusGodske/tarnish/issues"
-Changelog = "https://github.com/RasmusGodske/tarnish/releases"
+Homepage = "https://github.com/RasmusGodske/tarnished"
+Documentation = "https://github.com/RasmusGodske/tarnished#readme"
+Repository = "https://github.com/RasmusGodske/tarnished"
+Issues = "https://github.com/RasmusGodske/tarnished/issues"
+Changelog = "https://github.com/RasmusGodske/tarnished/releases"
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/tarnish"]
+packages = ["src/tarnished"]
 
 [tool.hatch.build.targets.sdist]
 include = [

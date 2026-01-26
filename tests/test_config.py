@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from tarnish.models import Config, Profile
+from tarnished.models import Config, Profile
 
 
 class TestProfile:

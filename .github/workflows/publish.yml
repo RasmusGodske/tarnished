@@ -34,7 +34,7 @@ jobs:
         run: uv run ruff check src/
 
       - name: Run type checking
-        run: uv run mypy src/tarnish
+        run: uv run mypy src/tarnished
 
       - name: Run tests
         run: uv run pytest -v
@@ -79,7 +79,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: pypi
-      url: https://pypi.org/p/tarnish
+      url: https://pypi.org/p/tarnished
     permissions:
       contents: write
       id-token: write

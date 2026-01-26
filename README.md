@@ -1,4 +1,4 @@
-# tarnish
+# tarnished
 
 File state checkpoint tool - has your code tarnished?
 
@@ -7,37 +7,37 @@ File state checkpoint tool - has your code tarnished?
 ### Using uv (recommended)
 
 ```bash
-uv tool install tarnish
+uv tool install tarnished
 ```
 
 ### Using pip
 
 ```bash
-pip install tarnish
+pip install tarnished
 ```
 
 ### From source
 
 ```bash
-git clone https://github.com/RasmusGodske/tarnish.git
-cd tarnish
+git clone https://github.com/RasmusGodske/tarnished.git
+cd tarnished
 uv tool install .
 ```
 
 ## Quick Start
 
 ```bash
-# Initialize .tarnish/ directory
-tarnish init
+# Initialize .tarnished/ directory
+tarnished init
 
 # Save a checkpoint for a profile
-tarnish save lint:php "app/**/*.php" "tests/**/*.php"
+tarnished save lint:php "app/**/*.php" "tests/**/*.php"
 
 # Check if files have changed
-tarnish check lint:php  # Exit 0 = clean, Exit 1 = tarnished
+tarnished check lint:php  # Exit 0 = clean, Exit 1 = tarnished
 
 # See status of all profiles
-tarnish status
+tarnished status
 ```
 
 ## Usage
@@ -46,10 +46,10 @@ tarnish status
 
 | Command | Description |
 |---------|-------------|
-| `tarnish init` | Initialize .tarnish/ directory |
-| `tarnish save <profile> [patterns...]` | Save checkpoint for profile |
-| `tarnish check <profile>` | Check if profile is tarnished |
-| `tarnish status` | Show JSON status of all profiles |
+| `tarnished init` | Initialize .tarnished/ directory |
+| `tarnished save <profile> [patterns...]` | Save checkpoint for profile |
+| `tarnished check <profile>` | Check if profile is tarnished |
+| `tarnished status` | Show JSON status of all profiles |
 
 ### Exit Codes
 
@@ -61,7 +61,7 @@ tarnish status
 
 ## How It Works
 
-**tarnish** is a simple CLI tool that tracks file state via checksums. It helps you know when code has changed and needs re-checking (linting, testing, etc.).
+**tarnished** is a simple CLI tool that tracks file state via checksums. It helps you know when code has changed and needs re-checking (linting, testing, etc.).
 
 ### Core Concepts
 
@@ -71,7 +71,7 @@ tarnish status
 
 ### Implementation
 
-tarnish uses file metadata (path + size + mtime) to compute checksums. This is:
+tarnished uses file metadata (path + size + mtime) to compute checksums. This is:
 
 - **Git-independent** - works regardless of commit history
 - **Fast** - no file content hashing required
@@ -80,7 +80,7 @@ tarnish uses file metadata (path + size + mtime) to compute checksums. This is:
 ### File Structure
 
 ```
-.tarnish/
+.tarnished/
 ├── config.json    # Profile patterns (commit this)
 └── state.json     # Current checksums (gitignored)
 ```
@@ -91,10 +91,10 @@ Add to your CI/test scripts:
 
 ```bash
 # After successful test run, save checkpoint
-./run-tests.sh && tarnish save tests
+./run-tests.sh && tarnished save tests
 
 # Before committing, check if tests need re-running
-if ! tarnish check tests; then
+if ! tarnished check tests; then
     echo "Tests are tarnished - please run tests first"
     exit 1
 fi
@@ -107,10 +107,10 @@ fi
 # .git/hooks/pre-commit
 
 # Check if any profiles are tarnished
-status=$(tarnish status)
+status=$(tarnished status)
 if echo "$status" | grep -q '"status": "tarnished"'; then
     echo "Some profiles are tarnished. Please run the relevant checks."
-    tarnish status
+    tarnished status
     exit 1
 fi
 ```
@@ -121,8 +121,8 @@ fi
 # In your CI workflow
 - name: Check code state
   run: |
-    tarnish check lint:php || echo "PHP files changed - running linter"
-    tarnish check tests || echo "Test files changed - running tests"
+    tarnished check lint:php || echo "PHP files changed - running linter"
+    tarnished check tests || echo "Test files changed - running tests"
 ```
 
 ## License

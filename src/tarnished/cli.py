@@ -1,44 +1,44 @@
-"""CLI entry point for tarnish."""
+"""CLI entry point for tarnished."""
 
 import argparse
 import json
 import sys
 from pathlib import Path
 
-from tarnish.checksum import compute_checksum
-from tarnish.defaults import (
+from tarnished.checksum import compute_checksum
+from tarnished.defaults import (
     DEFAULT_CONFIG,
     DEFAULT_CONFIG_FILE,
     DEFAULT_DIR_NAME,
     DEFAULT_GITIGNORE,
     DEFAULT_STATE_FILE,
 )
-from tarnish.models import Config, Profile, State
+from tarnished.models import Config, Profile, State
 
 
-def get_tarnish_paths() -> tuple[Path, Path, Path]:
-    """Get paths for tarnish directory, config, and state files.
+def get_tarnished_paths() -> tuple[Path, Path, Path]:
+    """Get paths for tarnished directory, config, and state files.
 
     Returns:
-        Tuple of (tarnish_dir, config_path, state_path)
+        Tuple of (tarnished_dir, config_path, state_path)
     """
-    tarnish_dir = Path.cwd() / DEFAULT_DIR_NAME
-    config_path = tarnish_dir / DEFAULT_CONFIG_FILE
-    state_path = tarnish_dir / DEFAULT_STATE_FILE
-    return tarnish_dir, config_path, state_path
+    tarnished_dir = Path.cwd() / DEFAULT_DIR_NAME
+    config_path = tarnished_dir / DEFAULT_CONFIG_FILE
+    state_path = tarnished_dir / DEFAULT_STATE_FILE
+    return tarnished_dir, config_path, state_path
 
 
 def handle_init(args: argparse.Namespace) -> int:
-    """Handle the init command - scaffold .tarnish/ directory."""
-    tarnish_dir = Path.cwd() / DEFAULT_DIR_NAME
-    config_path = tarnish_dir / DEFAULT_CONFIG_FILE
-    gitignore_path = tarnish_dir / ".gitignore"
+    """Handle the init command - scaffold .tarnished/ directory."""
+    tarnished_dir = Path.cwd() / DEFAULT_DIR_NAME
+    config_path = tarnished_dir / DEFAULT_CONFIG_FILE
+    gitignore_path = tarnished_dir / ".gitignore"
 
-    if tarnish_dir.exists():
+    if tarnished_dir.exists():
         print(f"{DEFAULT_DIR_NAME}/ already exists")
         return 0
 
-    tarnish_dir.mkdir()
+    tarnished_dir.mkdir()
     config_path.write_text(json.dumps(DEFAULT_CONFIG, indent=2) + "\n")
     gitignore_path.write_text(DEFAULT_GITIGNORE)
 
@@ -58,7 +58,7 @@ def handle_save(args: argparse.Namespace) -> int:
     profile_name: str = args.profile
     patterns: list[str] = args.patterns or []
 
-    tarnish_dir, config_path, state_path = get_tarnish_paths()
+    tarnished_dir, config_path, state_path = get_tarnished_paths()
 
     # Load config and state
     config = Config.from_file(config_path)
@@ -107,7 +107,7 @@ def handle_check(args: argparse.Namespace) -> int:
     """
     profile_name: str = args.profile
 
-    tarnish_dir, config_path, state_path = get_tarnish_paths()
+    tarnished_dir, config_path, state_path = get_tarnished_paths()
 
     # Load config and state
     config = Config.from_file(config_path)
@@ -153,7 +153,7 @@ def handle_status(args: argparse.Namespace) -> int:
         }
     }
     """
-    tarnish_dir, config_path, state_path = get_tarnish_paths()
+    tarnished_dir, config_path, state_path = get_tarnished_paths()
 
     # Load config and state
     config = Config.from_file(config_path)
@@ -190,15 +190,15 @@ def handle_status(args: argparse.Namespace) -> int:
 
 
 def main() -> int:
-    """Main entry point for tarnish CLI."""
+    """Main entry point for tarnished CLI."""
     parser = argparse.ArgumentParser(
-        prog="tarnish",
+        prog="tarnished",
         description="File state checkpoint tool - has your code tarnished?"
     )
     subparsers = parser.add_subparsers(dest="command", help="Available commands")
 
     # init command
-    subparsers.add_parser("init", help="Initialize .tarnish/ directory")
+    subparsers.add_parser("init", help="Initialize .tarnished/ directory")
 
     # save command
     save_parser = subparsers.add_parser("save", help="Save checkpoint for profile")

@@ -1,4 +1,4 @@
-"""Configuration dataclass for tarnish profiles."""
+"""Configuration dataclass for tarnished profiles."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ class Profile:
 
 @dataclass
 class Config:
-    """Configuration for tarnish profiles."""
+    """Configuration for tarnished profiles."""
 
     profiles: dict[str, Profile] = field(default_factory=dict)
 

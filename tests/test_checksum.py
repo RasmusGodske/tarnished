@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from tarnish.checksum import EMPTY_CHECKSUM, compute_checksum, expand_patterns
+from tarnished.checksum import EMPTY_CHECKSUM, compute_checksum, expand_patterns
 
 
 class TestExpandPatterns:

@@ -1,4 +1,4 @@
-"""Checksum computation logic for tarnish."""
+"""Checksum computation logic for tarnished."""
 
 import hashlib
 from pathlib import Path
