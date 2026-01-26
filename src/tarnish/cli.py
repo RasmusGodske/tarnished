@@ -5,12 +5,27 @@ import json
 import sys
 from pathlib import Path
 
+from tarnish.checksum import compute_checksum
 from tarnish.defaults import (
     DEFAULT_CONFIG,
     DEFAULT_CONFIG_FILE,
     DEFAULT_DIR_NAME,
     DEFAULT_GITIGNORE,
+    DEFAULT_STATE_FILE,
 )
+from tarnish.models import Config, Profile, State
+
+
+def get_tarnish_paths() -> tuple[Path, Path, Path]:
+    """Get paths for tarnish directory, config, and state files.
+
+    Returns:
+        Tuple of (tarnish_dir, config_path, state_path)
+    """
+    tarnish_dir = Path.cwd() / DEFAULT_DIR_NAME
+    config_path = tarnish_dir / DEFAULT_CONFIG_FILE
+    state_path = tarnish_dir / DEFAULT_STATE_FILE
+    return tarnish_dir, config_path, state_path
 
 
 def handle_init(args: argparse.Namespace) -> int:
@@ -32,20 +47,145 @@ def handle_init(args: argparse.Namespace) -> int:
 
 
 def handle_save(args: argparse.Namespace) -> int:
-    """Handle the save command - save checkpoint for profile."""
-    print(f"save: not implemented yet (profile={args.profile}, patterns={args.patterns})")
+    """Handle the save command - save checkpoint for profile.
+
+    Behavior:
+    - First time (profile doesn't exist): patterns are required, stored in config
+    - Subsequent saves: patterns are optional (reuses stored patterns)
+    - If patterns are provided, they update the profile's patterns
+    - Computes checksum and saves to state
+    """
+    profile_name: str = args.profile
+    patterns: list[str] = args.patterns or []
+
+    tarnish_dir, config_path, state_path = get_tarnish_paths()
+
+    # Load config and state
+    config = Config.from_file(config_path)
+    state = State.from_file(state_path)
+
+    # Get existing profile (if any)
+    existing_profile = config.get_profile(profile_name)
+
+    # Determine patterns to use
+    if patterns:
+        # Patterns provided - use them (and update config)
+        profile = Profile(patterns=patterns)
+        config.set_profile(profile_name, profile)
+        config.save(config_path)
+    elif existing_profile is not None:
+        # No patterns provided, but profile exists - reuse stored patterns
+        profile = existing_profile
+    else:
+        # No patterns and profile doesn't exist - error
+        print(
+            f"Error: Profile '{profile_name}' does not exist. "
+            "Patterns are required for new profiles."
+        )
+        return 1
+
+    # Compute checksum
+    base_path = Path.cwd()
+    checksum = compute_checksum(profile.patterns, base_path)
+
+    # Save checkpoint to state
+    checkpoint = state.set_checkpoint(profile_name, checksum)
+    state.save(state_path)
+
+    saved_at_str = checkpoint.saved_at.strftime("%Y-%m-%d %H:%M")
+    print(f"Saved checkpoint for '{profile_name}' at {saved_at_str}")
     return 0
 
 
 def handle_check(args: argparse.Namespace) -> int:
-    """Handle the check command - check if profile is tarnished."""
-    print(f"check: not implemented yet (profile={args.profile})")
-    return 0
+    """Handle the check command - check if profile is tarnished.
+
+    Exit codes:
+    - 0: Clean (no changes)
+    - 1: Tarnished (changes detected)
+    - 2: Unknown profile (not in config or never saved)
+    """
+    profile_name: str = args.profile
+
+    tarnish_dir, config_path, state_path = get_tarnish_paths()
+
+    # Load config and state
+    config = Config.from_file(config_path)
+    state = State.from_file(state_path)
+
+    # Get profile from config
+    profile = config.get_profile(profile_name)
+    if profile is None:
+        print(f"{profile_name}: unknown profile")
+        return 2
+
+    # Get checkpoint from state
+    checkpoint = state.get_checkpoint(profile_name)
+    if checkpoint is None:
+        # Profile exists in config but never saved - treat as unknown
+        print(f"{profile_name}: unknown profile")
+        return 2
+
+    # Compute current checksum
+    base_path = Path.cwd()
+    current_checksum = compute_checksum(profile.patterns, base_path)
+
+    # Compare checksums
+    if current_checksum == checkpoint.checksum:
+        print(f"{profile_name}: clean")
+        return 0
+    else:
+        saved_at_str = checkpoint.saved_at.strftime("%Y-%m-%d %H:%M")
+        print(f"{profile_name}: tarnished (files changed since {saved_at_str})")
+        return 1
 
 
 def handle_status(args: argparse.Namespace) -> int:
-    """Handle the status command - show status of all profiles."""
-    print("status: not implemented yet")
+    """Handle the status command - show status of all profiles.
+
+    Outputs JSON with format:
+    {
+        "profiles": {
+            "name": {
+                "status": "clean|tarnished|never_saved",
+                "saved_at": "ISO datetime or null"
+            }
+        }
+    }
+    """
+    tarnish_dir, config_path, state_path = get_tarnish_paths()
+
+    # Load config and state
+    config = Config.from_file(config_path)
+    state = State.from_file(state_path)
+
+    base_path = Path.cwd()
+    result: dict[str, dict[str, str | None]] = {}
+
+    for profile_name, profile in config.profiles.items():
+        checkpoint = state.get_checkpoint(profile_name)
+
+        if checkpoint is None:
+            # Profile in config but never saved
+            result[profile_name] = {
+                "status": "never_saved",
+                "saved_at": None,
+            }
+        else:
+            # Compute current checksum and compare
+            current_checksum = compute_checksum(profile.patterns, base_path)
+            if current_checksum == checkpoint.checksum:
+                status = "clean"
+            else:
+                status = "tarnished"
+
+            result[profile_name] = {
+                "status": status,
+                "saved_at": checkpoint.saved_at.isoformat(),
+            }
+
+    output = {"profiles": result}
+    print(json.dumps(output, indent=2))
     return 0
 
 

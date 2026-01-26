@@ -1,0 +1,9 @@
+{
+  "profiles": {
+    "lint:py": {
+      "patterns": [
+        "*.py"
+      ]
+    }
+  }
+}
