@@ -5,7 +5,12 @@ import json
 import sys
 from pathlib import Path
 
-from tarnished.checksum import compute_checksum
+from tarnished.checksum import (
+    compute_checksum,
+    compute_manifest,
+    diff_manifest,
+    manifest_checksum,
+)
 from tarnished.defaults import (
     DEFAULT_CONFIG,
     DEFAULT_CONFIG_FILE,
@@ -84,17 +89,52 @@ def handle_save(args: argparse.Namespace) -> int:
         )
         return 1
 
-    # Compute checksum
+    # Fingerprint all matched files (content hashes + stat fast-path data)
     base_path = Path.cwd()
-    checksum = compute_checksum(profile.patterns, base_path)
+    manifest = compute_manifest(profile.patterns, base_path)
+    checksum = manifest_checksum(manifest)
 
     # Save checkpoint to state
-    checkpoint = state.set_checkpoint(profile_name, checksum)
+    checkpoint = state.set_checkpoint(profile_name, checksum, files=manifest)
     state.save(state_path)
 
     saved_at_str = checkpoint.saved_at.strftime("%Y-%m-%d %H:%M")
     print(f"Saved checkpoint for '{profile_name}' at {saved_at_str}")
     return 0
+
+
+def _is_checkpoint_clean(
+    profile_patterns: list[str],
+    checkpoint_name: str,
+    state: State,
+    base_path: Path,
+) -> tuple[bool, bool]:
+    """Decide whether a profile's working tree matches its checkpoint.
+
+    Returns (clean, state_dirty). state_dirty is True when fingerprints were
+    refreshed in-memory (content verified unchanged after stat drift) and the
+    caller should persist the state to restore the stat fast path.
+
+    Checkpoints from tarnished < 0.3.0 have no file manifest and fall back to
+    the legacy stat-only checksum until their profile is saved again.
+    """
+    checkpoint = state.get_checkpoint(checkpoint_name)
+    assert checkpoint is not None  # callers guard this
+
+    if checkpoint.files is None:
+        # Legacy checkpoint: stat-only aggregate comparison
+        current = compute_checksum(profile_patterns, base_path)
+        return current == checkpoint.checksum, False
+
+    changed, refreshed = diff_manifest(checkpoint.files, profile_patterns, base_path)
+    if changed:
+        return False, False
+
+    if refreshed != checkpoint.files:
+        state.refresh_checkpoint_files(checkpoint_name, refreshed)
+        return True, True
+
+    return True, False
 
 
 def handle_check(args: argparse.Namespace) -> int:
@@ -126,12 +166,20 @@ def handle_check(args: argparse.Namespace) -> int:
         print(f"{profile_name}: unknown profile")
         return 2
 
-    # Compute current checksum
+    # Compare working tree against the checkpoint
     base_path = Path.cwd()
-    current_checksum = compute_checksum(profile.patterns, base_path)
+    clean, state_dirty = _is_checkpoint_clean(
+        profile.patterns, profile_name, state, base_path
+    )
+    if state_dirty:
+        # Persist refreshed fingerprints (best-effort) so the next check
+        # takes the stat fast path again. Never fail the check over it.
+        try:
+            state.save(state_path)
+        except OSError:
+            pass
 
-    # Compare checksums
-    if current_checksum == checkpoint.checksum:
+    if clean:
         print(f"{profile_name}: clean")
         return 0
     else:
@@ -161,6 +209,7 @@ def handle_status(args: argparse.Namespace) -> int:
 
     base_path = Path.cwd()
     result: dict[str, dict[str, str | None]] = {}
+    any_state_dirty = False
 
     for profile_name, profile in config.profiles.items():
         checkpoint = state.get_checkpoint(profile_name)
@@ -172,17 +221,24 @@ def handle_status(args: argparse.Namespace) -> int:
                 "saved_at": None,
             }
         else:
-            # Compute current checksum and compare
-            current_checksum = compute_checksum(profile.patterns, base_path)
-            if current_checksum == checkpoint.checksum:
-                status = "clean"
-            else:
-                status = "tarnished"
+            # Compare working tree against the checkpoint
+            clean, state_dirty = _is_checkpoint_clean(
+                profile.patterns, profile_name, state, base_path
+            )
+            any_state_dirty = any_state_dirty or state_dirty
+            status = "clean" if clean else "tarnished"
 
             result[profile_name] = {
                 "status": status,
                 "saved_at": checkpoint.saved_at.isoformat(),
             }
+
+    if any_state_dirty:
+        # Persist refreshed fingerprints once for all profiles (best-effort)
+        try:
+            state.save(state_path)
+        except OSError:
+            pass
 
     output = {"profiles": result}
     print(json.dumps(output, indent=2))

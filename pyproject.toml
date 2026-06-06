@@ -1,6 +1,6 @@
 [project]
 name = "tarnished"
-version = "0.2.1"
+version = "0.3.0"
 description = "File state checkpoint tool - has your code tarnished?"
 readme = "README.md"
 requires-python = ">=3.11"
