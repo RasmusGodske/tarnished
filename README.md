@@ -130,10 +130,19 @@ tarnished status
 
 ## Implementation
 
-tarnished computes checksums from file metadata (path + size + mtime):
+tarnished fingerprints each matched file at save time (size + mtime + content
+hash), then checks like git's index does: files whose size and mtime are
+unchanged are trusted without reading; files whose stat drifted are verified
+by content hash. Operations that rewrite identical bytes — `git pull`,
+`git checkout`, code generators — therefore compare **clean** instead of
+producing false "tarnished" reports. When a check verifies drifted files by
+content, the stored fingerprints are refreshed so subsequent checks return to
+the pure-stat fast path.
 
 - **Git-independent** - works regardless of commit history
-- **Fast** - no file content hashing
+- **Honest** - changed mtime with identical content is not a change
+- **Fast** - file contents are only read at save time and for stat-drifted
+  files at check time
 - **Simple** - plain JSON files
 
 ## Integration Examples
